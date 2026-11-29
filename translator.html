@@ -7750,6 +7750,20 @@ function trEN(s){
 /* ===== 總匯（自訂詞條，存本機瀏覽器） ===== */
 var CUSTOM={};
 try{ CUSTOM=JSON.parse(localStorage.getItem('tr_custom')||'{}')||{}; }catch(e){ CUSTOM={}; }
+var T0={}; Object.keys(T).forEach(function(k){ T0[k]=T[k]; });
+/* 清走誤記壞條目：譯文係空白、照抄原文、或仍係「輸入粵語後按翻譯」提示字 */
+function badVal(k,v){
+  var s=String(v==null?'':v).trim();
+  if(!s) return true;
+  if(s===String(k==null?'':k).trim()) return true;
+  if(/輸入粵語後按|Enter English then press|輸入內容|（詞庫/.test(s)) return true;
+  return false;
+}
+(function(){
+  var n=0;
+  Object.keys(CUSTOM).forEach(function(k){ if(badVal(k,CUSTOM[k])){ delete CUSTOM[k]; n++; } });
+  if(n){ try{ localStorage.setItem('tr_custom',JSON.stringify(CUSTOM)); }catch(e){} }
+})();
 function applyCustom(){
   Object.keys(CUSTOM).forEach(function(k){
     T[k]=CUSTOM[k];
@@ -7821,10 +7835,10 @@ function showMissing(v){
 function refreshGl(){
   var b=$('addgl'); if(!b) return;
   var raw=String($('src').value||'').replace(/[\s\u3000]+/g,'');
-  var has=!!(raw && Object.prototype.hasOwnProperty.call(T,raw));
+  var has=!!(raw && Object.prototype.hasOwnProperty.call(CUSTOM,raw));
   b.style.background = has ? '#dc2626' : '#16a34a';
   b.textContent = has ? '✔ 已在總匯' : '➕ 加入總匯';
-  $('glcount').textContent='綠＝未入總匯（撳一下即加入，撳完會轉紅）；紅＝已在總匯。自訂條目：'+Object.keys(CUSTOM).length+' 條（存本機，關 App 都記得）';
+  $('glcount').textContent='綠＝未入總匯（撳一下即加入，撳完會轉紅）；紅＝已在總匯（撳一下即移除）。自訂條目：'+Object.keys(CUSTOM).length+' 條（存本機，關 App 都記得）';
 }
 var dir='zh2en', lastOut='', lastLang='en-US', SLOW=false;
 var $=function(id){return document.getElementById(id);};
@@ -8281,15 +8295,27 @@ $('addgl').onclick=function(){
   var raw=String($('src').value||'').replace(/[\s\u3000]+/g,'');
   if(!raw){ toast('請先輸入粵語'); return; }
   if(dir!=='zh2en'){ toast('只支援粵語→英文加入總匯'); return; }
-  var en=String($('out').textContent||'').trim();
-  if(!en || /^輸入內容|^（詞庫/.test(en)){ toast('先按「翻譯」，再按加入總匯'); return; }
-  if(Object.prototype.hasOwnProperty.call(CUSTOM,raw) && CUSTOM[raw]===en){ toast('已在總匯，毋須重複'); return; }
-  var had=Object.prototype.hasOwnProperty.call(CUSTOM,raw);
+  /* 已在總匯 → 撳一下就移除（唔會刪錯，會問你確認一次） */
+  if(Object.prototype.hasOwnProperty.call(CUSTOM,raw)){
+    if(!confirm('由總匯移除「'+raw+' → '+CUSTOM[raw]+'」？')) return;
+    delete CUSTOM[raw];
+    if(Object.prototype.hasOwnProperty.call(T0,raw)){ T[raw]=T0[raw]; }
+    else if(typeof EXTRA!=='undefined' && Object.prototype.hasOwnProperty.call(EXTRA,raw)){ T[raw]=EXTRA[raw]; }
+    else { delete T[raw]; }
+    try{ localStorage.setItem('tr_custom',JSON.stringify(CUSTOM)); }catch(e){}
+    toast('已從總匯移除：'+raw);
+    refreshGl(); showMissing(raw);
+    return;
+  }
+  var outEl=$('out');
+  if(outEl.className.indexOf('empty')>=0){ toast('先按「翻譯」，見到英文結果，再按加入總匯'); return; }
+  var en=String(outEl.textContent||'').trim();
+  if(!en || badVal(raw,en)){ toast('結果唔係翻譯（係提示字或原文），唔加入'); return; }
   CUSTOM[raw]=en; T[raw]=en;
   var lk=en.toLowerCase(); if(!EN2ZH[lk]) EN2ZH[lk]=raw;
   var saved=true;
   try{ localStorage.setItem('tr_custom',JSON.stringify(CUSTOM)); }catch(e){ saved=false; }
-  toast((had?'已更新總匯：':'已加入總匯：')+raw+' → '+en+(saved?'':'（本機唔支援儲存，只今次有效）'));
+  toast('已加入總匯：'+raw+' → '+en+(saved?'':'（本機唔支援儲存，只今次有效）'));
   refreshGl();
 };
 /* ---- 總匯跨機同步：匯出成文字 → 另一部機貼上匯入（不清走原有條目） ---- */
