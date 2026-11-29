@@ -7782,7 +7782,12 @@ var EXTRA={
   '包':'bag',
   '工':'work',
   '作':'do',
-  '室':'room'
+  '室':'room',
+  '手柄':'controller',
+  '手掣':'controller',
+  '手制':'controller',
+  '遙控':'remote control',
+  '遊戲機':'game console'
 };
 Object.keys(EXTRA).forEach(function(k){
   if(!Object.prototype.hasOwnProperty.call(T,k)) T[k]=EXTRA[k];
@@ -7817,9 +7822,9 @@ function refreshGl(){
   var b=$('addgl'); if(!b) return;
   var raw=String($('src').value||'').replace(/[\s\u3000]+/g,'');
   var has=!!(raw && Object.prototype.hasOwnProperty.call(T,raw));
-  b.style.background = has ? '#16a34a' : '#dc2626';
+  b.style.background = has ? '#dc2626' : '#16a34a';
   b.textContent = has ? '✔ 已在總匯' : '➕ 加入總匯';
-  $('glcount').textContent='綠＝已在總匯；紅＝未入總匯（撳一下即加入）。自訂條目：'+Object.keys(CUSTOM).length+' 條（存本機，關 App 都記得）';
+  $('glcount').textContent='綠＝未入總匯（撳一下即加入，撳完會轉紅）；紅＝已在總匯。自訂條目：'+Object.keys(CUSTOM).length+' 條（存本機，關 App 都記得）';
 }
 var dir='zh2en', lastOut='', lastLang='en-US', SLOW=false;
 var $=function(id){return document.getElementById(id);};
