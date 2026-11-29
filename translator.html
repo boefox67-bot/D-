@@ -81,6 +81,7 @@
       <button class="btn" id="go">翻譯</button>
       <button class="btn ghost" id="mic">🎤 語音輸入</button>
     </div>
+    <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#666">首次撳「語音輸入」，瀏覽器會問「使用麥克風」，撳一次「允許」就得，之後唔會再問（用 https 網址授權會長記）。</p>
   </div>
 
   <div class="panel">
@@ -603,6 +604,7 @@ function mic(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast('此裝置唔支援語音輸入，請用鍵盤'); return; }
   if(rec){ try{rec.stop();}catch(e){} rec=null; return; }
+  function start(){
   rec=new SR();
   rec.lang = dir==='zh2en' ? 'yue-Hant-HK' : 'en-US';
   rec.interimResults=false; rec.maxAlternatives=1;
@@ -610,6 +612,18 @@ function mic(){
   rec.onerror=function(e){ toast('語音輸入失敗：'+(e.error||'unknown')); rec=null; };
   rec.onend=function(){ toast('語音輸入完成'); rec=null; };
   try{ rec.start(); toast('請講…'); }catch(e){ toast('無法啟動語音輸入'); rec=null; }
+  }
+  if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+    toast('請喺彈出嘅視窗撳「允許」');
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+      try{ s.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      start();
+    }).catch(function(err){
+      var n=(err&&err.name)||'unknown';
+      if(n==='NotAllowedError'||n==='PermissionDeniedError'){ toast('麥克風未授權：請撳網址左邊鎖頭，開啟麥克風'); }
+      else { toast('麥克風出錯：'+n); }
+    });
+  } else { start(); }
 }
 var autoOn=false, autoLang='zh2en';
 function speakText(txt,lang,cb){
