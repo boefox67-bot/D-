@@ -100,6 +100,19 @@
   <div class="panel">
     <label class="mini">總匯（自訂詞條：加咗之後離線都用得，優先過 Google）</label>
     <button class="glbtn" id="addgl">➕ 加入總匯</button>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" id="glexp">⬇ 匯出總匯</button>
+      <button class="btn ghost" id="glimp">⬆ 匯入總匯</button>
+    </div>
+    <div id="syncbox" style="display:none;margin-top:10px">
+      <textarea id="syncdata" style="min-height:96px;font-size:13px"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="syncapply">套用</button>
+        <button class="btn ghost" id="synccopy">複製</button>
+        <button class="btn ghost" id="syncclose">收起</button>
+      </div>
+      <div class="devline" id="syncmsg"></div>
+    </div>
     <div class="missline" id="missline">未收錄字詞：—</div>
     <div class="devline" id="glcount"></div>
   </div>
@@ -7745,6 +7758,27 @@ function applyCustom(){
   });
 }
 applyCustom();
+/* 2026-11-29 補：宗教／民俗字詞寫入內建詞庫，兩機共用，唔使靠本機總匯 */
+var EXTRA={
+  '觀音':'Guanyin',
+  '觀音菩薩':'Guanyin Bodhisattva',
+  '觀音廟':'temple of Guanyin',
+  '觀音像':'statue of Guanyin',
+  '拜觀音':'pray to Guanyin',
+  '觀音開庫':'Guanyin treasure-opening festival',
+  '音':'sound',
+  '廟':'temple',
+  '菩薩':'Bodhisattva',
+  '观音':'Guanyin',
+  '观音庙':'temple of Guanyin',
+  '观音像':'statue of Guanyin',
+  '拜观音':'pray to Guanyin'
+};
+Object.keys(EXTRA).forEach(function(k){
+  if(!Object.prototype.hasOwnProperty.call(T,k)) T[k]=EXTRA[k];
+  var lk=EXTRA[k].toLowerCase();
+  if(!EN2ZH[lk]) EN2ZH[lk]=k;
+});
 /* 排查：原文邊啲字／詞唔在詞庫（英文字母、數字、標點唔計） */
 function findMissing(s){
   var src=String(s||'').replace(/[\s\u3000]+/g,''), out=[], i=0;
@@ -7934,6 +7968,91 @@ function msPlayUri(uri,cb){
     }catch(e2){ fin(false); }
   }
 }
+/* 離線女聲升調：引擎只有男聲資料 → pitch 推到上限後，再 +28% 升調（重採樣升高，WSOLA 拉回時長） */
+var msRate=22050;
+/* meSpeak rawdata:'array' 回傳整個 WAV 位元組（0-255），要先拆出 16-bit 樣本 */
+function msReadWav(b){
+  try{
+    if(!b || !b.length || b.length<1000) return null;
+    var u8=new Uint8Array(b.length);
+    for(var i=0;i<b.length;i++) u8[i]=b[i]&255;
+    var buf=u8.buffer, dv=new DataView(buf);
+    var sr=dv.getUint32(24,true), bits=dv.getUint16(34,true), ch=dv.getUint16(22,true)||1;
+    var off=0, p=12;
+    while(p+8<buf.byteLength){
+      var tag=String.fromCharCode(dv.getUint8(p),dv.getUint8(p+1),dv.getUint8(p+2),dv.getUint8(p+3));
+      var sz=dv.getUint32(p+4,true);
+      if(tag==='data'){ off=p+8; break; }
+      p+=8+sz+(sz%2);
+    }
+    if(!off || bits!==16) return null;
+    msRate=sr||22050;
+    var n=Math.floor((buf.byteLength-off)/(bits/8)/ch), samp=new Int16Array(n);
+    for(var j=0;j<n;j++) samp[j]=dv.getInt16(off+j*2*ch,true);
+    return {sr:sr||22050, samp:samp};
+  }catch(e){ return null; }
+}
+function msFem(pcm,sr,k){
+  try{
+    var n=pcm.length; if(!n||!(k>1)) return pcm;
+    var m=Math.max(1,Math.floor(n/k)), rs=new Float32Array(m);
+    for(var i=0;i<m;i++){
+      var x=i*k, i0=Math.floor(x), f=x-i0;
+      var a=pcm[i0]||0, b=(i0+1<n?pcm[i0+1]:0);
+      rs[i]=a+(b-a)*f;
+    }
+    var frame=Math.round(sr*0.03); if(frame%2) frame++;
+    var hopOut=Math.floor(frame/2), hopIn=Math.max(1,Math.round(hopOut/k));
+    var out=new Float32Array(n+frame), wsum=new Float32Array(n+frame), win=new Float32Array(frame);
+    for(var i2=0;i2<frame;i2++) win[i2]=0.5-0.5*Math.cos(2*Math.PI*i2/frame);
+    var search=Math.round(sr*0.006), inPos=0, outPos=0, prev=null;
+    while(outPos+frame<=n && inPos+frame<m){
+      var s0=inPos;
+      if(prev){
+        var best=-1e18, bestD=0;
+        for(var d=-search;d<=search;d++){
+          var q=inPos+d; if(q<0||q+frame>=m) continue;
+          var c=0;
+          for(var i3=0;i3<frame;i3+=2) c+=rs[q+i3]*prev[i3];
+          if(c>best){ best=c; bestD=d; }
+        }
+        s0=inPos+bestD;
+      }
+      for(var i4=0;i4<frame;i4++){ out[outPos+i4]+=rs[s0+i4]*win[i4]; wsum[outPos+i4]+=win[i4]; }
+      prev=new Float32Array(frame);
+      for(var i5=0;i5<frame;i5++) prev[i5]=rs[s0+hopOut+i5]||0;
+      outPos+=hopOut; inPos+=hopIn;
+    }
+    var fl=new Float32Array(n), pk=0;
+    for(var i6=0;i6<n;i6++){
+      var v=wsum[i6]>0?out[i6]/wsum[i6]:0;
+      fl[i6]=v; var av=v<0?-v:v; if(av>pk) pk=av;
+    }
+    var g=pk>0.85?0.85/pk:1;
+    var res=new Int16Array(n);
+    for(var i7=0;i7<n;i7++){
+      var s2=fl[i7]*g*32767;
+      if(s2>32767) s2=32767; if(s2<-32768) s2=-32768;
+      res[i7]=s2|0;
+    }
+    return res;
+  }catch(e){ return pcm; }
+}
+function msWavUrl(i16,sr){
+  try{
+    var n=i16.length, buf=new ArrayBuffer(44+n*2), dv=new DataView(buf);
+    function ws(o,s){ for(var i=0;i<s.length;i++) dv.setUint8(o+i,s.charCodeAt(i)); }
+    ws(0,'RIFF'); dv.setUint32(4,36+n*2,true); ws(8,'WAVE'); ws(12,'fmt ');
+    dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+    dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+    ws(36,'data'); dv.setUint32(40,n*2,true);
+    for(var i=0;i<n;i++) dv.setInt16(44+i*2,i16[i],true);
+    var blob=new Blob([buf],{type:'audio/wav'});
+    if(window.URL&&window.URL.createObjectURL) return window.URL.createObjectURL(blob);
+    return null;
+  }catch(e){ return null; }
+}
+
 function offlineSpeak(txt,lang,cb){
   var done=false;
   function fin(ok){ if(done) return; done=true; if(cb)cb(ok); }
@@ -7944,9 +8063,13 @@ function offlineSpeak(txt,lang,cb){
     if(!ok){ fin(false); return; }
     try{
       var v=/^en/i.test(lang)?'en/en-us':'zh-yue';
-      var uri=meSpeak.speak(t,{voice:v, speed:150, amplitude:100, rawdata:'data-url'});
-      if(!uri || String(uri).indexOf('data:audio')!==0){ fin(false); return; }
-      msPlayUri(String(uri), fin);
+      var wav=meSpeak.speak(t,{voice:v, pitch:99, speed:145, amplitude:100, rawdata:'array'});
+      var rd=msReadWav(wav);
+      if(!rd || !rd.samp || !rd.samp.length){ fin(false); return; }
+      var hi=msFem(rd.samp, rd.sr, 1.28);
+      var url=msWavUrl(hi||rd.samp, rd.sr);
+      if(!url){ fin(false); return; }
+      msPlayUri(url, fin);
     }catch(e){ fin(false); }
   });
 }
@@ -8154,9 +8277,59 @@ $('addgl').onclick=function(){
   toast((had?'已更新總匯：':'已加入總匯：')+raw+' → '+en+(saved?'':'（本機唔支援儲存，只今次有效）'));
   refreshGl();
 };
+/* ---- 總匯跨機同步：匯出成文字 → 另一部機貼上匯入（不清走原有條目） ---- */
+function syncSave(){ try{ localStorage.setItem('tr_custom',JSON.stringify(CUSTOM)); return true; }catch(e){ return false; } }
+function syncOpen(exp){
+  var box=$('syncbox'), ta=$('syncdata');
+  if(!box||!ta) return;
+  box.style.display='block';
+  if(exp){
+    ta.value=JSON.stringify(CUSTOM,null,1);
+    $('syncmsg').textContent='已列出 '+Object.keys(CUSTOM).length+' 條。撳「複製」，貼去另一部機，按「⬆ 匯入總匯」再「套用」。';
+    syncCopy();
+  }else{
+    ta.value='';
+    $('syncmsg').textContent='貼上另一部機嘅總匯文字（{「粵語」:「English」}），然後撳「套用」；只會合併，唔會清走本機原有條目。';
+    try{ ta.focus(); }catch(e){}
+  }
+}
+function syncCopy(){
+  var ta=$('syncdata');
+  if(!ta||!ta.value){ toast('未有內容可複製'); return; }
+  var ok=false;
+  try{ ta.select(); ok=document.execCommand('copy'); }catch(e){ ok=false; }
+  if(!ok && navigator.clipboard && navigator.clipboard.writeText){
+    try{ navigator.clipboard.writeText(ta.value); ok=true; }catch(e){}
+  }
+  toast(ok?'已複製，貼去另一部機':'請長按文字自行複製');
+}
+function syncApply(){
+  var txt=String(($('syncdata')||{}).value||'').trim();
+  if(!txt){ toast('先貼上總匯文字'); return; }
+  var obj=null;
+  try{ obj=JSON.parse(txt); }catch(e){ toast('格式唔啱：要係 {"粵語":"English"} 咁樣'); return; }
+  if(obj && typeof obj.custom==='object' && obj.custom) obj=obj.custom;
+  var n=0;
+  Object.keys(obj).forEach(function(k){
+    if(typeof obj[k]!=='string') return;
+    if(!k || k.length>60 || obj[k].length>120) return;
+    CUSTOM[k]=obj[k]; T[k]=obj[k];
+    var lk=obj[k].toLowerCase(); if(!EN2ZH[lk]) EN2ZH[lk]=k;
+    n++;
+  });
+  syncSave(); applyCustom(); refreshGl();
+  toast('已合併 '+n+' 條，本機共 '+Object.keys(CUSTOM).length+' 條');
+  $('syncmsg').textContent='已合併 '+n+' 條；本機現有 '+Object.keys(CUSTOM).length+' 條自訂詞。';
+}
+if($('glexp')) $('glexp').onclick=function(){ syncOpen(true); };
+if($('glimp')) $('glimp').onclick=function(){ syncOpen(false); };
+if($('syncapply')) $('syncapply').onclick=syncApply;
+if($('synccopy')) $('synccopy').onclick=syncCopy;
+if($('syncclose')) $('syncclose').onclick=function(){ $('syncbox').style.display='none'; };
+
 $('src').addEventListener('input',function(){ refreshGl(); });
 $('src').addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) run(); });
-$('note').textContent='內置離線詞庫 '+Object.keys(T).length+' 條（粵語⇄英文），涵蓋日常問候、巴士／地鐵／高鐵／飛機出行、職場、電工與工程術語；短句最準，長句會按詞序組合。翻譯同朗讀完全離線，朗讀固定揀女聲（中英文都用女聲，唔會一男一女）；「即時對話」的語音識別由手機系統提供，多數手機要連網才可識別。要最準嘅譯法，可開「🌐 Google 翻譯」（需連網，離線時自動回落詞庫）；聲音經手機喇叭抑或耳機播出，由手機系統決定，網頁無法強制切換。按「加入總匯」會把當前一句存入本機，之後連網或離線都優先採用你嘅譯法；紅鈕＝已在總匯，綠鈕＝可加入。手機冇系統粵語／英文語音（例如離線、或系統未裝）時，會自動改用內嵌離線語音引擎朗讀，唔靠上網，但聲線係機械聲、只有一把，唔可以揀男女。';
+$('note').textContent='內置離線詞庫 '+Object.keys(T).length+' 條（粵語⇄英文），涵蓋日常問候、巴士／地鐵／高鐵／飛機出行、職場、電工與工程術語；短句最準，長句會按詞序組合。翻譯同朗讀完全離線，朗讀固定揀女聲（中英文都用女聲，唔會一男一女）；「即時對話」的語音識別由手機系統提供，多數手機要連網才可識別。要最準嘅譯法，可開「🌐 Google 翻譯」（需連網，離線時自動回落詞庫）；聲音經手機喇叭抑或耳機播出，由手機系統決定，網頁無法強制切換。按「加入總匯」會把當前一句存入本機，之後連網或離線都優先採用你嘅譯法；紅鈕＝已在總匯，綠鈕＝可加入。手機冇系統粵語／英文語音（例如離線、或系統未裝）時，會自動改用內嵌離線語音引擎朗讀，唔靠上網；該引擎原始資料係男聲，現已把音高推至上限再升調約 28%（基頻由約 98Hz 升到約 205Hz，落喺女聲音域），但始終係合成聲，自然度及唔上系統女聲。想最靚女聲：喺手機「設定 → 語言 → 文字轉語音」裝「Google 語音服務」英文／粵語語音，網頁會優先使用系統女聲。';
 setDir('zh2en');
 refreshGl();
 if('speechSynthesis' in window){ try{ speechSynthesis.getVoices(); }catch(e){} speechSynthesis.onvoiceschanged=function(){ try{ speechSynthesis.getVoices(); }catch(e){} }; }
