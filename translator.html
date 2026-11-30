@@ -103,6 +103,7 @@
     <div class="row" style="margin-top:8px">
       <button class="btn ghost" id="glexp">⬇ 匯出總匯</button>
       <button class="btn ghost" id="glimp">⬆ 匯入總匯</button>
+      <button class="btn ghost" id="gltidy">🧹 整理總匯</button>
     </div>
     <div id="syncbox" style="display:none;margin-top:10px">
       <textarea id="syncdata" style="min-height:96px;font-size:13px"></textarea>
@@ -7816,6 +7817,21 @@ function toS(s){ var o='',i,c; for(i=0;i<s.length;i++){ c=s.charAt(i); o+=(T2S[c
 function toT(s){ var o='',i,c; for(i=0;i<s.length;i++){ c=s.charAt(i); o+=(S2T[c]||c); } return o; }
 var CH={"大學": "university", "大學生": "university student", "中學": "secondary school", "中學生": "secondary school student", "小學": "primary school", "小學生": "primary school student", "幼稚園": "kindergarten", "學院": "college", "高中": "senior high school", "初中": "junior high school", "學校": "school", "校長": "principal", "老師": "teacher", "教師": "teacher", "教授": "professor", "學生": "student", "同學": "classmate", "課室": "classroom", "圖書館": "library", "書本": "book", "功課": "homework", "考試": "examination", "測驗": "test", "成績": "grade", "畢業": "graduate", "學位": "degree", "碩士": "master degree", "博士": "doctorate", "學期": "semester", "課程": "course", "科目": "subject", "數學": "mathematics", "歷史": "history", "地理": "geography", "科學": "science", "物理": "physics", "化學": "chemistry", "生物": "biology", "體育": "physical education", "音樂": "music", "美術": "art", "電腦": "computer", "電話": "telephone", "手機": "mobile phone", "平板電腦": "tablet", "網絡": "network", "互聯網": "internet", "電郵": "email", "網站": "website", "程式": "program", "軟件": "software", "硬件": "hardware", "資料": "data", "文件": "document", "檔案": "file", "公司": "company", "辦公室": "office", "同事": "colleague", "老闆": "boss", "經理": "manager", "主管": "supervisor", "員工": "staff", "客戶": "client", "會議": "meeting", "報告": "report", "計劃": "plan", "項目": "project", "工程": "engineering", "工程師": "engineer", "醫院": "hospital", "醫生": "doctor", "護士": "nurse", "病人": "patient", "診所": "clinic", "藥物": "medicine", "銀行": "bank", "戶口": "account", "現金": "cash", "信用卡": "credit card", "付款": "payment", "收據": "receipt", "發票": "invoice", "價格": "price", "時間": "time", "日期": "date", "星期": "week", "月份": "month", "年份": "year", "今天": "today", "明天": "tomorrow", "昨天": "yesterday", "上午": "morning", "下午": "afternoon", "晚上": "evening", "現在": "now", "天氣": "weather", "下雨": "rain", "颱風": "typhoon", "溫度": "temperature", "食物": "food", "餐廳": "restaurant", "早餐": "breakfast", "午餐": "lunch", "晚餐": "dinner", "飲品": "drink", "咖啡": "coffee", "米飯": "rice", "麵條": "noodles", "水果": "fruit", "蔬菜": "vegetable", "雞蛋": "egg", "房屋": "house", "房間": "room", "廚房": "kitchen", "客廳": "living room", "睡房": "bedroom", "地鐵": "metro", "火車": "train", "飛機": "airplane", "的士": "taxi", "船": "boat", "單車": "bicycle", "道路": "road", "街道": "street", "停車場": "car park", "油站": "petrol station", "中國": "China", "澳門": "Macau", "香港": "Hong Kong", "台灣": "Taiwan", "英文": "English", "中文": "Chinese", "廣東話": "Cantonese", "普通話": "Mandarin", "翻譯": "translation", "句子": "sentence", "詞語": "word", "意思": "meaning", "問題": "question", "答案": "answer", "職業": "occupation", "薪水": "salary", "假期": "holiday", "加班": "overtime", "面試": "interview", "合約": "contract", "安全": "safe", "危險": "danger", "電力": "electricity", "電工": "electrician", "水管": "water pipe", "水喉": "water pipe", "漏水": "water leakage", "冷氣": "air conditioner", "電梯": "lift", "樓層": "floor", "大廈": "building", "酒店": "hotel", "客房": "guest room"};
 Object.keys(CH).forEach(function(k){ if(!Object.prototype.hasOwnProperty.call(T,k)){ T[k]=CH[k]; var lk=String(CH[k]).toLowerCase(); if(!EN2ZH[lk]) EN2ZH[lk]=k; } });
+/* 2026-11-30 新增：物業／工程／停車場常用詞（寫繁體，簡體自動生成） */
+var NV={'車位':'parking space','泊車':'park the car','違例泊車':'illegal parking','抄牌':'issue a parking ticket',
+'停車場管理員':'car park attendant','管理處':'management office','保安':'security guard','保安員':'security guard',
+'消防':'fire service','火警':'fire alarm','滅火器':'fire extinguisher','走火通道':'fire escape','消防喉':'fire hose',
+'電錶':'electricity meter','水錶':'water meter','開關':'switch','插座':'socket','插頭':'plug','燈膽':'light bulb',
+'光管':'fluorescent tube','風扇':'fan','冷氣機':'air conditioner','水泵':'water pump','水缸':'water tank',
+'水龍頭':'tap','閘掣':'valve','電線':'electric cable','漏電':'electric leakage','跳掣':'tripped breaker',
+'電箱':'distribution board','配電箱':'distribution board','發電機':'generator','後備電源':'backup power',
+'扶手電梯':'escalator','門禁':'access control','閉路電視':'CCTV','監控':'surveillance','維修':'repair',
+'保養':'maintenance','清潔':'cleaning','巡樓':'patrol','交更':'shift handover','夜更':'night shift',
+'中更':'afternoon shift','早更':'morning shift','值班':'on duty','值班經理':'duty manager','前台':'reception',
+'入住':'check in','退房':'check out','客人':'guest','投訴':'complaint','維修單':'work order','報修':'report for repair',
+'驗收':'acceptance check','巡查':'inspection','記錄':'record','表格':'form','簽名':'signature','密碼':'password',
+'鎖匙':'key','門卡':'key card','天台':'rooftop','地庫':'basement'};
+Object.keys(NV).forEach(function(k){ if(!Object.prototype.hasOwnProperty.call(T,k)){ T[k]=NV[k]; var lk=String(NV[k]).toLowerCase(); if(!EN2ZH[lk]) EN2ZH[lk]=k; } });
 (function(){ var add=[];
   Object.keys(T).forEach(function(k){ var v=T[k]; if(v==null||v==='')return; var s=toS(k),t=toT(k);
     if(s&&s!==k&&!Object.prototype.hasOwnProperty.call(T,s)) add.push([s,v]);
@@ -7855,7 +7871,8 @@ function refreshGl(){
   b.textContent = has ? '✔ 已在總匯' : '➕ 加入總匯';
   $('glcount').textContent='綠＝未入總匯（撳一下即加入，撳完會轉紅）；紅＝已在總匯（撳一下即移除）。自訂條目：'+Object.keys(CUSTOM).length+' 條（存本機，關 App 都記得）';
 }
-var dir='zh2en', lastOut='', lastLang='en-US', SLOW=false;
+var dir='zh2en', lastOut='', lastLang='en-US', SLOW=0;   /* 0 正常 / 1 慢 / 2 最慢 */
+var SLOW_SPD=[145,110,88], SLOW_RATE=[0.95,0.80,0.65], SLOW_NAME=['關','慢','最慢'];
 var $=function(id){return document.getElementById(id);};
 function toast(msg){ var t=$('toast'); t.textContent=msg; t.className='toast show'; clearTimeout(window._tt); window._tt=setTimeout(function(){t.className='toast';},1600); }
 function setDir(d){
@@ -8107,7 +8124,7 @@ function offlineSpeak(txt,lang,cb){
     if(!ok){ fin(false); return; }
     try{
       var v=/^en/i.test(lang)?'en/en-us':'zh-yue';
-      var wav=meSpeak.speak(t,{voice:v, pitch:99, speed:145, amplitude:100, rawdata:'array'});
+      var wav=meSpeak.speak(t,{voice:v, pitch:99, speed:SLOW_SPD[SLOW], amplitude:100, rawdata:'array'});
       var rd=msReadWav(wav);
       if(!rd || !rd.samp || !rd.samp.length){ fin(false); return; }
       var hi=msFem(rd.samp, rd.sr, 1.28);
@@ -8157,7 +8174,7 @@ function sayIt(txt,lang,onend,fail){
     var vs=speechSynthesis.getVoices()||[];
     if(!vs.length && tries<8){ tries++; setTimeout(go,350); return; }
     var u=new SpeechSynthesisUtterance(String(txt));
-    u.lang=lang; u.rate=SLOW?0.72:0.95; u.volume=1; u.pitch=1;
+    u.lang=lang; u.rate=SLOW_RATE[SLOW]; u.volume=1; u.pitch=1;
     var v=pickVoice(lang);
     if(v) u.voice=v;
     else if(lang.indexOf('zh')===0) u.lang='zh-TW';
@@ -8299,7 +8316,7 @@ $('d2e').onclick=function(){ setDir('zh2en'); };
 $('e2d').onclick=function(){ setDir('en2zh'); };
 $('go').onclick=run;
 $('goog').onclick=toggleGoog;
-$('slow').onclick=function(){ SLOW=!SLOW; this.textContent=SLOW?'🐢 慢速：開':'🐢 慢速：關'; this.setAttribute('aria-pressed',SLOW?'true':'false'); toast(SLOW?'慢速朗讀已開':'已回復正常速度'); };
+$('slow').onclick=function(){ SLOW=(SLOW+1)%3; this.textContent='🐢 慢速：'+SLOW_NAME[SLOW]; this.setAttribute('aria-pressed',SLOW?'true':'false'); toast(SLOW?'慢速已切到「'+SLOW_NAME[SLOW]+'」（連按可再慢一級）':'已回復正常速度'); };
 $('tvoice').onclick=function(){ toast('測試女聲：先英文，後粵語'); sayIt('This is a voice test. One, two, three.','en-US',function(){ sayIt('呢個係粵語測試，一，二，三。','zh-HK',function(){ toast('測試完成'); },function(e){ toast('粵語冇聲（'+e+'）：系統未裝粵語語音，會改用國語讀'); }); },function(e){ toast('英文冇聲（'+e+'）：① 檢查媒體音量 ② iPhone 靜音掣 ③ 系統未裝英文語音'); }); };
 $('mic').onclick=mic;
 $('auto').onclick=toggleAuto;
@@ -8333,6 +8350,34 @@ $('addgl').onclick=function(){
   toast('已加入總匯：'+raw+' → '+en+(saved?'':'（本機唔支援儲存，只今次有效）'));
   refreshGl();
 };
+/* ---- 整理總匯：去空白、清壞條、補繁簡寫法、重入詞庫 ---- */
+function tidyCustom(){
+  var has=function(o,k){ return Object.prototype.hasOwnProperty.call(o,k); };
+  var n0=Object.keys(CUSTOM).length, dropped=0, fixed=0, added=0;
+  var clean={};
+  Object.keys(CUSTOM).forEach(function(k){
+    var kk=String(k).replace(/[\s\u3000]+/g,''), vv=String(CUSTOM[k]==null?'':CUSTOM[k]).replace(/[\s\u3000]+/g,' ').trim();
+    if(!kk){ dropped++; return; }
+    if(badVal(kk,vv)){ dropped++; return; }
+    if(has(clean,kk)){ if(clean[kk]===vv) dropped++; else fixed++; }
+    clean[kk]=vv;
+    if(kk!==k) fixed++;
+  });
+  Object.keys(clean).forEach(function(k){
+    var v=clean[k], s=toS(k), t=toT(k);
+    if(s && s!==k && !has(clean,s)){ clean[s]=v; added++; }
+    if(t && t!==k && !has(clean,t)){ clean[t]=v; added++; }
+  });
+  CUSTOM=clean;
+  Object.keys(CUSTOM).forEach(function(k){
+    T[k]=CUSTOM[k];
+    var lk=String(CUSTOM[k]).toLowerCase(); if(!EN2ZH[lk]) EN2ZH[lk]=k;
+  });
+  try{ localStorage.setItem('tr_custom',JSON.stringify(CUSTOM)); }catch(e){}
+  refreshGl(); showMissing(String($('src').value||''));
+  toast('已整理：原有 '+n0+' 條 → 現有 '+Object.keys(CUSTOM).length+' 條（補繁簡 '+added+'、修正 '+fixed+'、清走 '+dropped+'）');
+}
+if($('gltidy')) $('gltidy').onclick=tidyCustom;
 /* ---- 總匯跨機同步：匯出成文字 → 另一部機貼上匯入（不清走原有條目） ---- */
 function syncSave(){ try{ localStorage.setItem('tr_custom',JSON.stringify(CUSTOM)); return true; }catch(e){ return false; } }
 function syncOpen(exp){
