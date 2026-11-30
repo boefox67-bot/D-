@@ -8416,15 +8416,17 @@ function cloudSay(txt, lang, onend, fail){
   a.volume = 1;
   _aud = a;
   var done = false;
+  toast('語音：雲端女聲（Google）');
   function ok(){ if(done) return; done = true; if(onend) onend(); }
-  function bad(e){ if(done) return; done = true; try{ a.pause(); }catch(_){} if(fail) fail(e || 'tts'); }
+  function bad(e){ if(done) return; done = true; try{ a.pause(); }catch(_){} toast('雲端女聲失敗（' + (e || 'tts') + '），轉本機語音'); if(fail) fail(e || 'tts'); }
   a.onended = ok;
   a.onerror = function(){ bad('net'); };
   var p = a.play();
   if(p && p.catch) p.catch(function(e){ bad(String((e && e.name) || e)); });
   setTimeout(function(){
-    if(!done && (a.paused || a.currentTime === 0)) bad('no-start');
-  }, 2500);
+    /* 只在一路都冇開始播（未載入、未 play）時才放棄，避免慢網誤判落機械聲 */
+    if(!done && a.readyState === 0 && a.paused && a.currentTime === 0) bad('no-start');
+  }, 7000);
 }
 function sayBest(txt, lang, onend, fail){
   cloudSay(txt, lang, onend, function(){ sayIt(txt, lang, onend, fail); });
